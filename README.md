@@ -79,6 +79,46 @@ series:
       return entity.attributes.prices.map(p => [new Date(p.time), p.price]);
 ```
 
+**Wyraźniejsza oś czasu.** Domyślne podpisy osi X bywają rzadkie i słabo widać, gdzie
+kończy się dziś. Poniższy dodatek do karty rysuje przerywaną linię co 6 godzin
+(podpisy 06, 12, 18) i ciągłą linię o północy z nazwą dnia, np. „wt., 15.12”:
+
+```yaml
+apex_config:
+  annotations:
+    xaxis: |
+      [[[
+      void states['sun.sun']; // przeliczane przy zmianie sun.sun, więc linie przesuwają się po północy
+      const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+      const out = [];
+      for (let h = 6; h < 48; h += 6) {
+        const t = new Date(d0); t.setHours(h);
+        const mid = h === 24;
+        out.push({
+          x: t.getTime(),
+          borderColor: mid ? '#808080' : '#b0b0b0',
+          strokeDashArray: mid ? 0 : 3,
+          borderWidth: mid ? 2 : 1,
+          label: {
+            text: mid
+              ? t.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'numeric' })
+              : String(t.getHours()).padStart(2, '0'),
+            orientation: 'horizontal', position: 'top', offsetY: -2, borderWidth: 0,
+            style: { background: 'transparent', color: '#8a8a8a',
+                     fontSize: mid ? '11px' : '10px', fontWeight: mid ? 600 : 400 }
+          }
+        });
+      }
+      return out;
+      ]]]
+```
+
+Pętla jest liczona dla wykresu 48 h od początku dnia (`graph_span: 48h`, `span: start: day`).
+Przy wykresie na jedną dobę zmień warunek na `h < 24`, a dla jutra zacznij od
+`d0.setDate(d0.getDate() + 1)`. Jeśli karta ma już `apex_config` (np. kolory), dopisz
+`annotations` obok istniejących kluczy. Składnia `[[[ ]]]` wymaga apexcharts-card 3.0
+lub nowszej.
+
 **Wersja rozbudowana (używana u nas)** — osobne wykresy na dziś i jutro. Jasne słupki
 to Fixing I (zł/MWh netto, lewa oś), a kolorowe to cena całkowita w taryfie G13,
 czyli energia + marża + dystrybucja + akcyza + VAT (zł/kWh brutto, prawa oś).
